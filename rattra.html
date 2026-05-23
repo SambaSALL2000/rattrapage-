@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suivi de Colis</title>
+  <link rel="stylesheet" href="rattra.css">
+</head>
+<body>
+
+  <nav>
+    <div class="nav-logo">TRANSFERT FRERE & SALL</div>
+    <div class="nav-liens">
+      <a href="rattra.html" class="actif">Ajouter un colis</a>
+      <a href="listerattra.php">Liste des colis</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="carte">
+
+      <div class="en-tete">
+        <h1>Ajouter un colis</h1>
+        <p>Remplissez les informations du colis à enregistrer.</p>
+      </div>
+
+      <div class="message-succes" id="messageSucces">
+        Colis enregistré avec succès !
+      </div>
+
+      <div class="message-erreur" id="messageErreur">
+        Une erreur s'est produite. Veuillez réessayer.
+      </div>
+
+      <form id="monFormulaire">
+
+        <div class="champ">
+          <label for="numero">Numéro de suivi </label>
+          <div class="input-groupe">
+            <input type="text" id="numero" name="numero" placeholder="Ex : N°=" required>
+            <button type="button" id="btnGenerer" onclick="genererNumero()">Générer</button>
+          </div>
+          <span class="erreur-champ" id="erreurNumero"></span>
+        </div>
+
+        <div class="champ">
+          <label for="client">Nom du client </label>
+          <input type="text" id="client" name="client" placeholder="Ex : Samba Sall" required>
+          <span class="erreur-champ" id="erreurClient"></span>
+        </div>
+
+        <div class="champ">
+          <label for="telephone">Téléphone </label>
+          <input type="tel" id="telephone" name="telephone" placeholder="Ex : 70-929-41-62" required>
+          <span class="erreur-champ" id="erreurTelephone"></span>
+        </div>
+
+        <div class="champ">
+          <label for="description">Description du colis </label>
+          <textarea id="description" name="description" placeholder="Ex : Abien, bien, tres bien" rows="3" required></textarea>
+          <span class="erreur-champ" id="erreurDescription"></span>
+        </div>
+
+        <div class="champ">
+          <label for="statut">Statut </label>
+          <select id="statut" name="statut" required>
+            <option value=""> Choisissez un statut </option>
+            <option value="En attente">En attente</option>
+            <option value="En cours">En cours</option>
+            <option value="Livré">Livré</option>
+          </select>
+          <span class="erreur-champ" id="erreurStatut"></span>
+        </div>
+
+        <button type="submit" id="btnEnvoyer">Enregistrer le colis</button>
+
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function genererNumero() {
+      const annee     = new Date().getFullYear();
+      const aleatoire = Math.floor(Math.random() * 900) + 100;
+      document.getElementById('numero').value = 'COL-' + annee + '-' + aleatoire;
+    }
+
+    function valider() {
+      let ok = true;
+      ['erreurNumero','erreurClient','erreurTelephone','erreurDescription','erreurStatut']
+        .forEach(id => document.getElementById(id).textContent = '');
+
+      if (document.getElementById('numero').value.trim() === '') {
+        document.getElementById('erreurNumero').textContent = 'Le numéro de suivi est obligatoire.';
+        ok = false;
+      }
+      if (document.getElementById('client').value.trim() === '') {
+        document.getElementById('erreurClient').textContent = 'Le nom du client est obligatoire.';
+        ok = false;
+      }
+      const tel = document.getElementById('telephone').value.trim();
+      if (tel === '') {
+        document.getElementById('erreurTelephone').textContent = 'Le téléphone est obligatoire.';
+        ok = false;
+      } else if (tel.replace(/\s/g,'').length < 8) {
+        document.getElementById('erreurTelephone').textContent = 'Numéro trop court.';
+        ok = false;
+      }
+      if (document.getElementById('description').value.trim() === '') {
+        document.getElementById('erreurDescription').textContent = 'La description est obligatoire.';
+        ok = false;
+      }
+      if (document.getElementById('statut').value === '') {
+        document.getElementById('erreurStatut').textContent = 'Choisissez un statut.';
+        ok = false;
+      }
+      return ok;
+    }
+
+    document.getElementById('monFormulaire').addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (!valider()) return;
+
+      const btn = document.getElementById('btnEnvoyer');
+      btn.textContent = 'Enregistrement...';
+      btn.disabled = true;
+
+      const donnees = {
+        numero:      document.getElementById('numero').value.trim(),
+        client:      document.getElementById('client').value.trim(),
+        telephone:   document.getElementById('telephone').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        statut:      document.getElementById('statut').value
+      };
+
+      fetch('traitement.php', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(donnees)
+      })
+      .then(r => r.json())
+      .then(function(res) {
+        if (res.succes) {
+          document.getElementById('messageSucces').style.display = 'block';
+          document.getElementById('messageErreur').style.display = 'none';
+          document.getElementById('monFormulaire').reset();
+        } else {
+          document.getElementById('messageErreur').textContent = 'non ' + res.message;
+          document.getElementById('messageErreur').style.display = 'block';
+          document.getElementById('messageSucces').style.display = 'none';
+        }
+      })
+      .catch(function() {
+        document.getElementById('messageErreur').style.display = 'block';
+      })
+      .finally(function() {
+        btn.textContent = 'Enregistrer le colis';
+        btn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>
